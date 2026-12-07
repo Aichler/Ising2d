@@ -1,66 +1,77 @@
-// #include "data_work.h"
+#include "./data_work.h"
 
-// std::ofstream Data_work::outFile; 
-// void Data_work::init(const std::string& filename) {
-//     outFile.open(filename);
-//     if (outFile.is_open()) {
-//         outFile << "Step\tEnergy\n"; 
-//     }
-// }
+#include <iostream>
+#include <cmath>
 
-void Data_work::norm_magnetization()
+
+static magnetic_output_data measure_magnetization(
+    spin components_for_magnetization,
+    int size_of_lattice)
 {
+    magnetic_output_data data{};
 
+    data.magnetization =
+        static_cast<double>(components_for_magnetization.z)
+        / size_of_lattice;
 
+    data.abs_magnetization =
+        std::abs(data.magnetization);
 
+    data.sqr_magnetization =
+        data.magnetization * data.magnetization;
+
+    data.fourth_moment =
+        data.sqr_magnetization * data.sqr_magnetization;
+
+    return data;
 }
 
-magnetization_output_data Data_work::culc_magmom(spin z_magnetizaion)
+void Data_work::update_output_data(
+    spin const *const *const sp,
+    output_data &data)
 {
+    spin components_for_magnetization{0};
 
-
-return data;
-}
-
-
-void Data_work::update_output_data(spin const *const *const sp, output_data &data_for_file) {
-
-spin magnetizaion[N];
-
-int N = 0;
     for (int i = 0; i < L; i++)
     {
         for (int j = 0; j < L; j++)
         {
-            magnetizaion[N].z += sp[i][j].z;
+            components_for_magnetization.z += sp[i][j].z;
         }
-        N ++;
     }
-for (int i = 0; i < count; ++i)
+
+    const magnetic_output_data mag =
+        measure_magnetization(components_for_magnetization, L * L);
+
+    data.magnetization += mag.magnetization;
+    data.abs_magnetization += mag.abs_magnetization;
+    data.sqr_magnetization += mag.sqr_magnetization;
+    data.fourth_moment += mag.fourth_moment;
+}
+
+static void normalize_data(
+    output_data &data,
+    int const &count_of_steps)
 {
-    culc_magmom(magnetizaion[i]);
+    data.e /= count_of_steps;
+    data.e2 /= count_of_steps;
+
+    data.magnetization /= count_of_steps;
+    data.abs_magnetization /= count_of_steps;
+    data.sqr_magnetization /= count_of_steps;
+    data.fourth_moment /= count_of_steps;
 }
 
 
-    
-
-
-
-    // if (outFile.is_open()) {
-    //     outFile << step << "\t" << energy << "\n";
-    // }
-}
-
-void Data_work::data_output(std::vector<output_data>* data_for_file)
+void Data_work::data_output(
+    std::vector<output_data>* data_for_file)
 {
-    // if (outFile.is_open()) {
-    //     outFile << step << "\t" << energy << "\n";
-    // }
+
+
+
+
 }
 
-
-// void Data_work::close() { 
-//     if (outFile.is_open()) {
-//         outFile.close();
-//     }
-// }
+void Data_work::close()
+{
+}
