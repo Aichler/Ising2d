@@ -1,4 +1,5 @@
 #include <iostream>
+#include <iomanip>
 #include <math.h>
 #include <vector>
 #include <random>
@@ -6,15 +7,27 @@
 #include <ctime>
 #include "config.h"
 #include "spin.h"
-#include "data_work.h"
-#include "output_data.h"      
+#include "data_work.h"      
+#include "data_step.h"
 #include <filesystem>
+#include <unordered_set>
+#include "mt19937-64.c"
 
 
-inline int get_random_spin()
+double get_random_i_or_j(double min_value, double max_value)
 {
-	return (rand() % 2 == 0) ? 1 : -1; 
+    return genrand64_real2()*(max_value-min_value) + min_value;
 }
+
+inline int get_random_spin() noexcept
+{
+    spin random_spin;
+
+    random_spin.z = (get_random_i_or_j(0,1) == 0) ? -1 : 1;
+
+    return (get_random_i_or_j(0,1) == 0) ? -1 : 1;
+}
+
 
 double get_energy_two_spin(const spin& sp_1, const spin& sp_2)
 {
@@ -41,28 +54,28 @@ double get_total_energy(spin** lattice) {
 	return total_energy / 2.0; 
 }
 
-void algoritm_Metropolis()
+void algoritm_Metropolis(double T)
 {
 	std::vector<output_data> data_for_file(maxMCS);
-
 
 	for (int step = 0; step < static_configuration; ++step)
 	{
 
-		    spin** lattice = new spin*[L];
+    spin** lattice = new spin*[L];
     for (int i = 0; i < L; ++i) {
         lattice[i] = new spin[L];
     }
 
 
-
-		//std::string filename = "data/energy_step_" + std::to_string(step) +".txt";
+		//std::string filename = folder + "/energy_step_" + std::to_string(step) +".txt";
 		//Data_work::init(filename);
-	     
+
+
+
 		for(int mcs = 0; mcs < maxMCS; mcs++){
 			for (int n = 0; n < L * L; n++){
-				int i = rand() % L;
-				int j = rand() % L;
+				int i = get_random_i_or_j(0, L);
+				int j = get_random_i_or_j(0, L);
 			
 				spin selected_spin = lattice[i][j];
 				double E1 = get_energy_neighbors(lattice, i, j);
@@ -71,54 +84,42 @@ void algoritm_Metropolis()
 				double E2 = get_energy_neighbors(lattice, i, j);
 				
 				double dE = E2 - E1;
-				double r = (double)rand() / RAND_MAX;
+				const long double rand_value = get_random_i_or_j(0,1);
 				
-				if (dE > 0 && r >= exp(-dE / T)) {
+				if (dE > 0 && rand_value >= exp(-dE / T)) {
 					lattice[i][j] = selected_spin;
 				}
 			}	
-			double total_E = get_total_energy(lattice);
-			Data_work::update_output_data(lattice, data_for_file[mcs]);
+            
+			if (mcs > 1000) {
+				Data_work::update_output_data(lattice, data_for_file[mcs]);
+			}
 		} 		
-		//Data_work::close();
+		Data_work::close();
 
-		    for (int i = 0; i < L; ++i) {
+
+		for (int i = 0; i < L; ++i) {
         delete[] lattice[i];
     }
     delete[] lattice;
+
+
+
 	}
 
-
-	Data_work::data_output(&data_for_file);
-
-
+	Data_work::data_output(&data_for_file, T);
 }
 
 int main()
 {
-	srand(time(0));
-
-
-
-    // for (int i = 0; i < L; ++i) {
-    //     for (int j = 0; j < L; ++j) {
-    //         lattice[i][j].z = +1;
-    //     }
-    // }
-
-    // std::cout << "Test energy: " << get_energy_neighbors(lattice, 0, 0) << '\n';
-
-    // for (int i = 0; i < L; ++i) {
-    //     for (int j = 0; j < L; ++j) {
-    //         lattice[i][j].z = get_random_spin();
-    //     }
-    // }
-
     std::cout << "Starting simulation..." << std::endl;
-    algoritm_Metropolis();
-    std::cout << "Done!" << std::endl;
 
+    for (double t_int = T_start; t_int <= T_end; t_int+=dT) {
 
-
+        //double T_current = t_int / 10.0;
+        std::cout << "Temperature: " << t_int << std::endl;
+        algoritm_Metropolis(t_int);
+    }
+  
 	return 0;
 }

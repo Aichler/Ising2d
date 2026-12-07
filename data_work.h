@@ -1,3 +1,4 @@
+#pragma once
 #include <fstream>
 #include <string>
 
@@ -9,7 +10,7 @@ class Data_work {
 public:
     //static void init(const std::string& filename);
     static void update_output_data(spin const *const *const sp, output_data &data);
-    static void data_output(std::vector<output_data>* data_for_file);
+    static void data_output(std::vector<output_data>* data_for_file, double &T);
     static void close(); 
 
 };

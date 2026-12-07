@@ -2,6 +2,8 @@
 
 #include <iostream>
 #include <cmath>
+#include <iomanip>
+#include <fstream>
 
 
 static magnetic_output_data measure_magnetization(
@@ -64,11 +66,57 @@ static void normalize_data(
 
 
 void Data_work::data_output(
-    std::vector<output_data>* data_for_file)
+    std::vector<output_data>* data_for_file, double &T)
 {
+const int observations = static_cast<int>(data_for_file->size());
+
+for (int steps = 0; steps < observations; ++steps)
+{
+    normalize_data(data_for_file->at(steps), static_configuration);
+}
 
 
+double sum_e = 0.0;
 
+double sum_M = 0.0;
+double sum_M_abs = 0.0;
+double sum_M_sqr = 0.0;
+
+for (int steps = 0; steps < observations; ++steps)
+{
+    //sum_e += data.e;
+
+    sum_M += data_for_file->at(steps).magnetization;
+    sum_M_abs += data_for_file->at(steps).abs_magnetization;
+    sum_M_sqr += data_for_file->at(steps).sqr_magnetization;
+}
+
+
+const double observ = static_cast<double>(observations);
+
+const double e_avr = sum_e / observ;
+//
+const double M_avr = sum_M / observ;
+const double M_abs_avr = sum_M_abs / observ;
+const double M_sqr_avr = sum_M_sqr / observ;
+
+
+std::stringstream file_name;
+     file_name << "T = " << T << " L = " << L << "_st = " << static_configuration <<".dat";
+
+
+std::ofstream output_file(file_name.str(), std::ios_base::trunc);
+output_file << std::fixed << std::setprecision(15) << "steps" << "\t";
+
+for (int steps = 0; steps < observations; ++steps)
+{
+    output_file << std::fixed << std::setprecision(15) << steps << "\t" <<
+    data_for_file->at(steps).magnetization << "\n" ;
+    //data_for_file->at(steps).e;
+}   
+
+
+output_file.close();
 
 }
 
